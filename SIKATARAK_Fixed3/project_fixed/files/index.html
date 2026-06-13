@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiKatarak — Sistem Deteksi Katarak Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1526;
+    --bg3: #141c30;
+    --panel: #1a2340;
+    --panel2: #1e2847;
+    --border: rgba(100,160,255,0.12);
+    --border2: rgba(100,160,255,0.22);
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --accent3: #93c5fd;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --purple: #8b5cf6;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --danger: #ef4444;
+    --safe: #10b981;
+    --warn: #f59e0b;
+    --glow: 0 0 20px rgba(59,130,246,0.3);
+    --glow2: 0 0 40px rgba(59,130,246,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,26,0.9);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .header-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    flex-wrap: wrap;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse-dot 2s ease-in-out infinite;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.3); }
+  }
+
+  /* Model status badge */
+  .model-status-badge {
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+
+  .badge-idle    { border: 1px solid rgba(100,116,139,0.4); background: rgba(100,116,139,0.1); color: var(--text3); }
+  .badge-loading { border: 1px solid rgba(245,158,11,0.4); background: rgba(245,158,11,0.1); color: var(--amber); animation: pulse-dot 1s ease infinite; }
+  .badge-ready   { border: 1px solid rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); color: var(--green); }
+  .badge-error   { border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.1); color: var(--red); }
+
+  /* ===== NAV TABS ===== */
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    z-index: 10;
+    padding: 12px 2rem 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text3);
+    border: 1px solid transparent;
+    border-bottom: none;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+    position: relative; bottom: -1px;
+  }
+
+  .tab:hover { color: var(--text2); background: rgba(255,255,255,0.03); }
+
+  .tab.active {
+    color: var(--accent2);
+    background: var(--bg);
+    border-color: var(--border);
+    border-bottom-color: var(--bg);
+  }
+
+  .tab-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: none;
+  }
+  .tab.active .tab-dot { display: block; }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main {
+    position: relative;
+    z-index: 5;
+    display: none;
+    padding: 1.5rem 2rem;
+    gap: 1.5rem;
+  }
+  .main.active { display: grid; }
+
+  #page-detection  { grid-template-columns: 1fr 320px; }
+  #page-dashboard  { grid-template-columns: 1fr 1fr 1fr; }
+  #page-database   { grid-template-columns: 1fr; }
+
+  /* ===== PANELS ===== */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .panel-title .icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    background: rgba(59,130,246,0.15);
+    color: var(--accent2);
+  }
+
+  .panel-body { padding: 1rem; }
+
+  /* ===== WEBCAM AREA ===== */
+  .cam-wrapper {
+    position: relative;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 16/9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #webcam, #processed-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #processed-canvas {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+
+  .cam-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .eye-guide {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 2px dashed rgba(59,130,246,0.5);
+    animation: rotate-guide 20s linear infinite;
+  }
+
+  .eye-guide::after {
+    content: '';
+    position: absolute;
+    inset: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(59,130,246,0.3);
+  }
+
+  @keyframes rotate-guide {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  .cam-corners { position: absolute; inset: 8px; }
+  .corner { position: absolute; width: 16px; height: 16px; border-color: var(--accent2); border-style: solid; }
+  .corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+  .cam-status {
+    position: absolute;
+    top: 12px; left: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.7);
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(16,185,129,0.3);
+  }
+
+  .cam-fps {
+    position: absolute;
+    top: 12px; right: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text2);
+    background: rgba(0,0,0,0.7);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  .cam-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--text3);
+    font-size: 14px;
+  }
+
+  .cam-placeholder .cam-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+
+  /* ===== CONTROLS ===== */
+  .cam-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  .btn:hover { background: rgba(255,255,255,0.06); border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; box-shadow: var(--glow); }
+  .btn.primary:hover { background: #2563eb; }
+  .btn.danger { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); color: var(--red); }
+  .btn.danger:hover { background: rgba(239,68,68,0.2); }
+  .btn.success { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); color: var(--green); }
+  .btn.success:hover { background: rgba(16,185,129,0.2); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== RESULT CARD ===== */
+  .result-card {
+    padding: 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    margin-top: 12px;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .result-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    font-weight: 600;
+  }
+
+  .result-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  /* Badge warna baru untuk 3 kelas */
+  .badge-normal   { background: rgba(16,185,129,0.15);  color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-immature { background: rgba(245,158,11,0.15);  color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-mature   { background: rgba(239,68,68,0.15);   color: var(--red);   border: 1px solid rgba(239,68,68,0.3); }
+
+  /* Confidence bar */
+  .conf-bar-wrap { margin-bottom: 10px; }
+
+  .conf-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+
+  .conf-bar {
+    height: 6px;
+    background: var(--panel2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .conf-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .fill-normal   { background: linear-gradient(90deg, var(--green), #34d399); }
+  .fill-immature { background: linear-gradient(90deg, var(--amber), #fbbf24); }
+  .fill-mature   { background: linear-gradient(90deg, var(--red),   #f87171); }
+
+  /* ===== IMAGE PROCESSING PARAMS ===== */
+  .param-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .param-item {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+
+  .param-name {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+
+  .param-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent2);
+  }
+
+  .param-unit { font-size: 11px; color: var(--text3); margin-left: 3px; }
+
+  /* ===== FILTER CONTROLS ===== */
+  .filter-section { margin-top: 14px; }
+
+  .filter-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .filter-btn {
+    padding: 8px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .filter-btn.active {
+    background: rgba(59,130,246,0.15);
+    border-color: var(--accent);
+    color: var(--accent2);
+    box-shadow: 0 0 12px rgba(59,130,246,0.2);
+  }
+
+  /* Slider */
+  .slider-group { margin-top: 10px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .slider-name { color: var(--text2); min-width: 90px; }
+  .slider-val  { color: var(--accent2); min-width: 30px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  input[type=range] {
+    flex: 1;
+    height: 4px;
+    background: var(--panel2);
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(59,130,246,0.5);
+  }
+
+  /* ===== HISTOGRAM ===== */
+  #histogram-canvas {
+    width: 100%;
+    height: 80px;
+    border-radius: 6px;
+    background: var(--bg3);
+    display: block;
+    margin-top: 10px;
+  }
+
+  /* ===== PATIENT FORM ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.1);
+  }
+
+  .form-group select option { background: var(--panel); }
+
+  /* ===== DASHBOARD STATS ===== */
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-bar, var(--accent));
+    border-radius: 2px 2px 0 0;
+  }
+
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); font-weight: 600; }
+  .stat-value { font-size: 32px; font-weight: 700; color: var(--text); letter-spacing: -1px; line-height: 1; }
+  .stat-sub   { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .trend-up   { color: var(--green); }
+  .trend-down { color: var(--red); }
+
+  .chart-area { padding: 1rem; }
+  canvas { display: block; }
+
+  /* ===== DATABASE TABLE ===== */
+  .db-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .db-search {
+    flex: 1;
+    min-width: 180px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .db-search:focus { border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  thead th:hover { color: var(--text2); }
+  tbody tr { border-bottom: 1px solid rgba(100,160,255,0.05); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  tbody td { padding: 11px 16px; color: var(--text2); font-size: 13px; }
+  tbody td:first-child { color: var(--text); font-weight: 500; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  .severity-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .db-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .page-btns { display: flex; gap: 4px; }
+  .page-btn {
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .page-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .page-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* ===== LOG ===== */
+  .log-area {
+    padding: 10px 14px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  .log-line {
+    display: flex;
+    gap: 10px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    animation: fade-in 0.3s ease;
+  }
+
+  @keyframes fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .log-time     { color: var(--text3); min-width: 72px; }
+  .log-msg      { color: var(--text2); }
+  .log-msg.info    { color: var(--accent3); }
+  .log-msg.success { color: var(--green); }
+  .log-msg.warn    { color: var(--amber); }
+  .log-msg.error   { color: var(--red); }
+
+  /* ===== TOAST ===== */
+  .toast-container {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: var(--panel2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: toast-in 0.3s ease;
+    min-width: 260px;
+  }
+
+  @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(0.95); } }
+  .toast.out { animation: toast-out 0.3s ease forwards; }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(10px) scale(0.95); } }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--panel2); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+  /* ===== PROCESSING INDICATOR ===== */
+  .processing-ring {
+    position: absolute; inset: 0;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+  }
+
+  .processing-ring.active { display: flex; }
+
+  .ring {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    border: 3px solid rgba(59,130,246,0.2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== MINI CHART ===== */
+  .mini-chart {
+    height: 50px;
+    display: flex; align-items: flex-end; gap: 3px;
+    margin-top: 8px;
+  }
+
+  .mini-bar {
+    flex: 1;
+    background: linear-gradient(to top, rgba(59,130,246,0.5), rgba(59,130,246,0.1));
+    border-radius: 2px 2px 0 0;
+    min-height: 4px;
+    transition: height 0.5s;
+  }
+
+  #severity-chart { width: 100%; height: 180px; }
+  #trend-chart    { width: 100%; height: 200px; }
+  #accuracy-chart { width: 100%; height: 200px; }
+
+  /* Color coding untuk badge dan teks */
+  .c-normal   { color: var(--green); }
+  .c-immature { color: var(--amber); }
+  .c-mature   { color: var(--red); }
+
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .metric-mini {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  .metric-mini .val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; color: var(--accent2); }
+  .metric-mini .lbl { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+  /* Model info box */
+  .model-info-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(59,130,246,0.05);
+    border: 1px solid rgba(59,130,246,0.15);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 10px;
+  }
+
+
+  /* ===== QR CODE BUTTON & MODAL ===== */
+  #btn-qr {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: rgba(59,130,246,0.12);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 6px;
+    color: var(--accent2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  #btn-qr:hover {
+    background: rgba(59,130,246,0.22);
+    border-color: rgba(59,130,246,0.5);
+  }
+
+  #qr-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #qr-modal.open { display: flex; }
+
+  #qr-modal-box {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 28px 24px 24px;
+    text-align: center;
+    max-width: 320px;
+    width: 100%;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), var(--glow2);
+  }
+
+  #qr-modal-box h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  #qr-modal-box p {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 18px;
+  }
+
+  #qr-canvas-wrap {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  #qr-url-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    word-break: break-all;
+    margin-bottom: 16px;
+  }
+
+  #qr-close-btn {
+    padding: 8px 24px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  #qr-close-btn:hover { background: var(--accent2); }
+
+  @media (max-width: 768px) {
+    #btn-qr { display: none; }
+  }
+
+  /* ============================================================
+     MOBILE RESPONSIVE — layar ≤ 768px
+     Hanya tampil: panel Deteksi + Hasil Analisis sesi ini
+  ============================================================ */
+  @media (max-width: 768px) {
+
+    /* Header ringkas */
+    header { padding: 0 1rem; height: 52px; }
+    .logo { font-size: 15px; }
+    .header-info { display: none; }
+    #model-status-badge { font-size: 10px; padding: 2px 7px; }
+
+    /* Nav tabs: sembunyikan tab selain Deteksi di mobile */
+    .nav-tabs { padding: 8px 1rem 0; gap: 2px; overflow-x: auto; }
+    .tab { font-size: 12px; padding: 6px 12px; }
+    .tab[data-tab="dashboard"],
+    .tab[data-tab="database"],
+    .tab[data-tab="about"] { display: none; }
+
+    /* Banner mobile */
+    #mobile-banner {
+      display: flex !important;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 1rem 0;
+      padding: 8px 12px;
+      background: rgba(59,130,246,0.08);
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--accent3);
+    }
+
+    /* Layout deteksi jadi single column */
+    #page-detection {
+      grid-template-columns: 1fr !important;
+      padding: 0.75rem 1rem;
+      gap: 1rem;
+    }
+
+    /* Sembunyikan panel yang tidak relevan di mobile */
+    #panel-system-log,
+    #panel-image-params { display: none !important; }
+
+    /* Panel form pasien — SEMBUNYIKAN di mobile (input hanya dari desktop) */
+    #panel-patient-form { display: none !important; }
+    #btn-save           { display: none !important; }
+
+    /* Hasil analisis mobile: tampil ringkas */
+    #panel-cnn-result { display: block !important; }
+
+    /* Tombol kamera lebih besar di mobile */
+    .cam-controls {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cam-controls .btn {
+      flex: 1 1 calc(50% - 4px);
+      padding: 10px 8px;
+      font-size: 13px;
+      text-align: center;
+    }
+    /* Tombol flip kamera full width di mobile */
+    #btn-flip-cam {
+      flex: 1 1 100% !important;
+      background: rgba(139,92,246,0.15) !important;
+      border-color: rgba(139,92,246,0.4) !important;
+      color: var(--purple) !important;
+    }
+
+    /* Filter grid 3 kolom di mobile */
+    .filter-grid { grid-template-columns: repeat(3, 1fr) !important; }
+    .filter-btn  { font-size: 11px; padding: 6px 4px; }
+
+    /* Panel riwayat hasil sesi mobile */
+    #mobile-history {
+      display: block !important;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 0;
+    }
+
+
+    /* Form pasien mobile — 1 kolom penuh */
+    #panel-patient-form .form-grid {
+      grid-template-columns: 1fr !important;
+      gap: 10px !important;
+    }
+    #panel-patient-form .form-group label {
+      font-size: 12px;
+    }
+    #panel-patient-form .form-group input,
+    #panel-patient-form .form-group select {
+      font-size: 15px !important;  /* lebih besar agar mudah diketik di HP */
+      padding: 10px 12px !important;
+      border-radius: 8px !important;
+    }
+    /* Tombol simpan lebih besar di mobile */
+    #btn-save {
+      width: 100%;
+      padding: 12px !important;
+      font-size: 15px !important;
+      margin-top: 4px;
+    }
+
+    /* Sembunyikan halaman lain di mobile */
+    #page-dashboard,
+    #page-database,
+    #page-about { display: none !important; }
+
+    /* Mobile: tampilkan search panel, sembunyikan desktop detection content */
+    #mobile-search-panel { display: flex !important; }
+    #desktop-detection-content { display: none !important; }
+    #mobile-history { display: none !important; }
+  }
+
+  /* Sembunyikan elemen mobile di desktop */
+  #mobile-banner        { display: none; }
+  #mobile-history       { display: none; }
+  #mobile-search-panel  { display: none; }
+
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">👁</div>
+    Si<span>Katarak</span>
+  </div>
+  <button id="btn-qr" onclick="showQRModal()">📱 Buka di HP</button>
+  <div class="header-info">
+    <span><span class="status-dot"></span>WebCam USB 1080p</span>
+    <span id="model-status-badge" class="model-status-badge badge-idle">🧠 Model: Belum Dimuat</span>
+    <span id="clock-display">--:--:--</span>
+    <span>v3.0.0</span>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav-tabs">
+  <div class="tab active" onclick="switchTab('detection')">
+    <div class="tab-dot"></div>🔬 Deteksi
+  </div>
+  <div class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">
+    <div class="tab-dot"></div>📊 Dashboard
+  </div>
+  <div class="tab" data-tab="database" onclick="switchTab('database')">
+    <div class="tab-dot"></div>🗄 Database Pasien
+  </div>
+  <div class="tab" data-tab="about" onclick="switchTab('about')">
+    <div class="tab-dot"></div>ℹ Tentang Sistem
+  </div>
+</nav>
+
+<!-- =================== PAGE: DETEKSI =================== -->
+<div id="page-detection" class="main active">
+
+  <!-- LEFT: Webcam + controls -->
+  <!-- MOBILE BANNER -->
+  <div id="mobile-banner">🔍 Mode Mobile — Cari data pasien berdasarkan nama atau nomor urut</div>
+
+  <!-- MOBILE SEARCH PANEL — hanya tampil di HP (via CSS) -->
+  <div id="mobile-search-panel" style="display:none;flex-direction:column;gap:12px;padding:0 0 1rem;">
+
+    <!-- Search box -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">🔍</div>Cari Data Pasien</div>
+      </div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="ms-query" type="text" placeholder="Ketik nama atau nomor urut (PSN-2025-001)..."
+               oninput="mobileSearch()" onkeydown="if(event.key==='Enter')mobileSearch()"
+               style="font-size:15px;padding:11px 14px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg,var(--bg2));color:var(--text1);outline:none;width:100%;box-sizing:border-box;" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn primary" onclick="mobileSearch()" style="flex:1;font-size:14px;padding:10px;">🔍 Cari</button>
+          <button class="btn" onclick="mobileRefreshAndSearch()" style="font-size:14px;padding:10px 14px;" title="Muat ulang data dari server">🔄</button>
+          <button class="btn" onclick="mobileSearchClear()" style="font-size:14px;padding:10px 14px;">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search results -->
+    <div id="ms-results"></div>
+
+  </div>
+
+  <div id="desktop-detection-content" style="display:flex;flex-direction:column;gap:14px;">
+
+    <!-- Webcam panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="icon">📷</div>
+          Kamera Deteksi — Mata Pasien
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">
+          <span id="res-label">1920×1080</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="cam-wrapper" id="cam-wrapper">
+          <video id="webcam" autoplay muted playsinline></video>
+          <canvas id="processed-canvas"></canvas>
+          <div class="cam-overlay">
+            <div class="eye-guide" id="eye-guide"></div>
+            <div class="cam-corners">
+              <div class="corner tl"></div>
+              <div class="corner tr"></div>
+              <div class="corner bl"></div>
+              <div class="corner br"></div>
+            </div>
+            <div class="cam-status" id="cam-status">
+              <span class="status-dot"></span> STANDBY
+            </div>
+            <div class="cam-fps" id="cam-fps">-- FPS</div>
+          </div>
+          <div class="processing-ring" id="proc-ring">
+            <div class="ring"></div>
+          </div>
+          <div class="cam-placeholder" id="cam-placeholder">
+            <div class="cam-icon">📷</div>
+            <div>Klik <b>Mulai Kamera</b> untuk memulai</div>
+            <div style="font-size:12px;color:var(--text3)">Pastikan WebCam USB 1080p terhubung</div>
+          </div>
+        </div>
+
+        <!-- Camera controls -->
+        <div class="cam-controls">
+          <button class="btn primary" id="btn-start"   onclick="startCamera()">▶ Mulai Kamera</button>
+          <button class="btn danger"  id="btn-stop"    onclick="stopCamera()"          disabled>⏹ Stop</button>
+          <button class="btn"         id="btn-capture" onclick="captureAndAnalyze()"   disabled>🧠 Analisis CNN</button>
+          <button class="btn success" id="btn-save"    onclick="saveToDatabase()"      disabled>💾 Simpan Hasil</button>
+          <button class="btn"         id="btn-flip-cam" onclick="flipCamera()"
+                  style="display:none;" title="Ganti kamera depan/belakang">🔄 Kamera Belakang</button>
+        </div>
+
+        <!-- Processing filter buttons -->
+        <div class="filter-section">
+          <div class="filter-title">Mode Pemrosesan Citra (Visualisasi)</div>
+          <div class="filter-grid">
+            <button class="filter-btn active" onclick="setFilter('original')"  data-f="original">🎨 Original</button>
+            <button class="filter-btn"        onclick="setFilter('grayscale')" data-f="grayscale">⬛ Grayscale</button>
+            <button class="filter-btn"        onclick="setFilter('histogram')" data-f="histogram">📊 Hist.EQ</button>
+            <button class="filter-btn"        onclick="setFilter('edge')"      data-f="edge">⚡ Edge Detect</button>
+            <button class="filter-btn"        onclick="setFilter('threshold')" data-f="threshold">⬤ Threshold</button>
+            <button class="filter-btn"        onclick="setFilter('clahe')"     data-f="clahe">🔆 CLAHE</button>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-name">Kecerahan</span>
+            <input type="range" min="-100" max="100" value="0" id="sl-brightness" oninput="updateSlider('brightness',this.value)">
+            <span class="slider-val" id="sv-brightness">0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-name">Kontras</span>
+            <input type="range" min="0.5" max="3" step="0.1" value="1" id="sl-contrast" oninput="updateSlider('contrast',this.value)">
+            <span class="slider-val" id="sv-contrast">1.0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-name">Threshold</span>
+            <input type="range" min="0" max="255" value="128" id="sl-threshold" oninput="updateSlider('threshold',this.value)">
+            <span class="slider-val" id="sv-threshold">128</span>
+          </div>
+        </div>
+
+        <!-- Histogram -->
+        <canvas id="histogram-canvas"></canvas>
+
+        <!-- Image metrics -->
+        <div class="metrics-row">
+          <div class="metric-mini"><div class="val" id="m-mean">--</div><div class="lbl">Mean Int.</div></div>
+          <div class="metric-mini"><div class="val" id="m-std">--</div><div class="lbl">Std Dev</div></div>
+          <div class="metric-mini"><div class="val" id="m-entropy">--</div><div class="lbl">Entropy</div></div>
+          <div class="metric-mini"><div class="val" id="m-opacity">--</div><div class="lbl">Opacity %</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Results + Patient form -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+
+    <!-- Patient form -->
+    <div class="panel" id="panel-patient-form">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">👤</div>Data Pasien</div>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>ID Pasien</label>
+            <input type="text" id="f-id" value="PSN-2025-001" placeholder="ID Pasien">
+          </div>
+          <div class="form-group">
+            <label>Nama Lengkap</label>
+            <input type="text" id="f-name" placeholder="Nama Pasien">
+          </div>
+          <div class="form-group">
+            <label>Usia</label>
+            <input type="number" id="f-age" placeholder="Tahun" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label>Jenis Kelamin</label>
+            <select id="f-gender">
+              <option>Laki-laki</option>
+              <option>Perempuan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mata</label>
+            <select id="f-eye">
+              <option>Mata Kanan (OD)</option>
+              <option>Mata Kiri (OS)</option>
+              <option>Kedua Mata (OU)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dokter</label>
+            <input type="text" id="f-doctor" placeholder="Nama Dokter">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analysis Result -->
+    <div class="panel" id="panel-cnn-result">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">🔬</div>Hasil Analisis CNN</div>
+        <span id="analysis-time" style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace">--ms</span>
+      </div>
+      <div class="panel-body">
+        <div class="result-card" id="result-card">
+          <div class="result-header">
+            <div class="result-label">Diagnosis</div>
+            <div class="result-badge badge-normal" id="result-badge">BELUM DIANALISIS</div>
+          </div>
+
+          <!-- Confidence bars — 3 kelas baru -->
+          <div class="conf-bar-wrap">
+            <div class="conf-label">
+              <span>Normal</span>
+              <span id="conf-normal">--</span>
+            </div>
+            <div class="conf-bar"><div class="conf-fill fill-normal" id="bar-normal" style="width:0%"></div></div>
+          </div>
+
+          <div class="conf-bar-wrap">
+            <div class="conf-label">
+              <span>Immature (Katarak Awal)</span>
+              <span id="conf-immature">--</span>
+            </div>
+            <div class="conf-bar"><div class="conf-fill fill-immature" id="bar-immature" style="width:0%"></div></div>
+          </div>
+
+          <div class="conf-bar-wrap">
+            <div class="conf-label">
+              <span>Mature (Katarak Matang)</span>
+              <span id="conf-mature">--</span>
+            </div>
+            <div class="conf-bar"><div class="conf-fill fill-mature" id="bar-mature" style="width:0%"></div></div>
+          </div>
+
+          <div style="margin-top:12px;padding:10px;background:var(--bg3);border-radius:7px;font-size:12px;color:var(--text2);line-height:1.6" id="analysis-detail">
+            Arahkan kamera ke mata pasien dan tekan <b style="color:var(--accent2)">Analisis CNN</b> untuk memulai deteksi menggunakan model Machine Learning.
+          </div>
+        </div>
+
+        <!-- Image processing metrics -->
+        <div class="param-grid" style="margin-top:12px;">
+          <div class="param-item">
+            <div class="param-name">Brightness Mean</div>
+            <div class="param-value" id="p-brightness">--<span class="param-unit">px</span></div>
+          </div>
+          <div class="param-item">
+            <div class="param-name">Contrast Index</div>
+            <div class="param-value" id="p-contrast">--<span class="param-unit">σ</span></div>
+          </div>
+          <div class="param-item">
+            <div class="param-name">Clouding Ratio</div>
+            <div class="param-value" id="p-clouding">--<span class="param-unit">%</span></div>
+          </div>
+          <div class="param-item">
+            <div class="param-name">Pupil Clarity</div>
+            <div class="param-value" id="p-clarity">--<span class="param-unit">%</span></div>
+          </div>
+        </div>
+
+        <!-- Model info -->
+        <div class="model-info-box">
+          🧠 <span>Model: <b style="color:var(--accent2)">MobileNetV2 CNN</b> &nbsp;|&nbsp; Input: <b>224×224px</b> &nbsp;|&nbsp; Kelas: Normal · Immature · Mature</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Log -->
+    <div class="panel" id="panel-system-log">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">📋</div>System Log</div>
+        <button onclick="clearLog()" style="font-size:11px;color:var(--text3);background:none;border:none;cursor:pointer;">Clear</button>
+      </div>
+      <div class="log-area" id="log-area">
+        <div class="log-line">
+          <span class="log-time" id="log-init-time">--:--:--</span>
+          <span class="log-msg info">[SYSTEM] SiKatarak v3.0.0 — TensorFlow.js Edition initialized</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  </div><!-- /desktop-detection-content -->
+
+<!-- MOBILE HISTORY PANEL — hanya tampil di layar kecil -->
+<div id="mobile-history">
+  <div class="panel-header">
+    <div class="panel-title"><div class="icon">📋</div>Riwayat Sesi Ini</div>
+    <button onclick="clearMobileHistory()"
+            style="background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;">🗑 Hapus</button>
+  </div>
+  <div class="panel-body" style="padding:0.75rem;">
+    <div id="mobile-history-list"
+         style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+      <div style="text-align:center;color:var(--text3);font-size:12px;padding:20px 0;">
+        Belum ada hasil. Lakukan analisis terlebih dahulu.
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- =================== PAGE: DASHBOARD =================== -->
+<div id="page-dashboard" class="main">
+
+  <div class="stat-card" style="--accent-bar:var(--accent);">
+    <div class="stat-label">Total Pemeriksaan</div>
+    <div class="stat-value" id="dash-total">0</div>
+    <div class="stat-sub"><span class="trend-up">+12%</span> bulan ini</div>
+    <div class="mini-chart" id="mini-total"></div>
+  </div>
+
+  <div class="stat-card" style="--accent-bar:var(--red);">
+    <div class="stat-label">Terdeteksi Mature</div>
+    <div class="stat-value c-mature" id="dash-katarak">0</div>
+    <div class="stat-sub"><span class="trend-up">↑ 3</span> hari ini</div>
+    <div class="mini-chart" id="mini-katarak"></div>
+  </div>
+
+  <div class="stat-card" style="--accent-bar:var(--green);">
+    <div class="stat-label">Akurasi Deteksi</div>
+    <div class="stat-value" id="dash-accuracy">--</div>
+    <div class="stat-sub">rata-rata sistem</div>
+    <div class="mini-chart" id="mini-accuracy"></div>
+  </div>
+
+  <div class="panel col-span-2">
+    <div class="panel-header">
+      <div class="panel-title"><div class="icon">📈</div>Tren Pemeriksaan Harian</div>
+    </div>
+    <div class="chart-area">
+      <canvas id="trend-chart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title"><div class="icon">🥧</div>Distribusi Diagnosis</div>
+    </div>
+    <div class="chart-area">
+      <canvas id="severity-chart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel col-span-3">
+    <div class="panel-header">
+      <div class="panel-title"><div class="icon">📊</div>Statistik Parameter Citra per Kategori</div>
+    </div>
+    <div class="chart-area">
+      <canvas id="accuracy-chart" style="height:160px"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- =================== PAGE: DATABASE =================== -->
+<div id="page-database" class="main">
+  <div class="panel">
+    <div class="db-toolbar">
+      <input class="db-search" id="db-search" placeholder="🔍 Cari pasien, ID, diagnosis..." oninput="filterTable(this.value)">
+      <button class="btn" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn" onclick="printReport()">🖨 Print Report</button>
+      <button class="btn primary" onclick="refreshDatabase()">🔄 Refresh</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="patient-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('id')">ID Pasien ↕</th>
+            <th>Foto</th>
+            <th onclick="sortTable('name')">Nama</th>
+            <th onclick="sortTable('age')">Usia</th>
+            <th onclick="sortTable('eye')">Mata</th>
+            <th onclick="sortTable('diagnosis')">Diagnosis ↕</th>
+            <th onclick="sortTable('confidence')">Confidence</th>
+            <th onclick="sortTable('clouding')">Clouding</th>
+            <th onclick="sortTable('date')">Tanggal ↕</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <!-- Diisi oleh JS -->
+        </tbody>
+      </table>
+    </div>
+    <div class="db-pagination">
+      <span id="db-info">Memuat data...</span>
+      <div class="page-btns" id="page-btns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== PAGE: ABOUT =================== -->
+<div id="page-about" class="main" style="display:none;grid-template-columns:1fr 1fr;gap:1.5rem;">
+  <div class="panel col-span-2">
+    <div class="panel-header">
+      <div class="panel-title"><div class="icon">ℹ</div>Tentang SiKatarak</div>
+    </div>
+    <div class="panel-body" style="line-height:1.8;color:var(--text2);">
+      <h2 style="color:var(--accent2);margin-bottom:1rem;">Sistem Deteksi Katarak Berbasis CNN — TensorFlow.js</h2>
+      <p style="margin-bottom:1rem;">SiKatarak v3.0 adalah sistem deteksi katarak berbasis web yang mengintegrasikan model Machine Learning CNN (MobileNetV2) secara langsung di browser menggunakan TensorFlow.js. Tidak memerlukan backend atau server — semua inferensi berjalan di sisi klien.</p>
+
+      <h3 style="color:var(--text);margin:1rem 0 0.5rem;">Klasifikasi Model CNN</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1rem;">
+        <div style="padding:14px;background:rgba(16,185,129,0.08);border-radius:8px;border:1px solid rgba(16,185,129,0.2);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--green)">Normal</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Lensa mata jernih, tidak ada kekeruhan</div>
+        </div>
+        <div style="padding:14px;background:rgba(245,158,11,0.08);border-radius:8px;border:1px solid rgba(245,158,11,0.2);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--amber)">Immature</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Katarak awal, kekeruhan belum merata</div>
+        </div>
+        <div style="padding:14px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--red)">Mature</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px">Katarak matang, kekeruhan menyeluruh</div>
+        </div>
+      </div>
+
+      <h3 style="color:var(--text);margin:1rem 0 0.5rem;">Metode Pemrosesan Citra (Visualisasi)</h3>
+      <ul style="list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">🔲 <b style="color:var(--text)">Grayscale Conversion</b><br><span style="font-size:12px">Konversi RGB ke grayscale</span></li>
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">📊 <b style="color:var(--text)">Histogram Equalization</b><br><span style="font-size:12px">Pemerataan kontras gambar</span></li>
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">⚡ <b style="color:var(--text)">Edge Detection (Sobel)</b><br><span style="font-size:12px">Deteksi tepi struktur lensa</span></li>
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">⬤ <b style="color:var(--text)">Adaptive Thresholding</b><br><span style="font-size:12px">Segmentasi adaptif area opak</span></li>
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">🔆 <b style="color:var(--text)">CLAHE</b><br><span style="font-size:12px">Contrast Limited Adaptive HE</span></li>
+        <li style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);">📈 <b style="color:var(--text)">Statistical Analysis</b><br><span style="font-size:12px">Mean, std dev, entropy, clouding</span></li>
+      </ul>
+
+      <h3 style="color:var(--text);margin:1rem 0 0.5rem;">Spesifikasi Sistem</h3>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+        <div style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--accent2)">1080p</div>
+          <div style="font-size:11px;color:var(--text3)">Resolusi Kamera</div>
+        </div>
+        <div style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--green)">224px</div>
+          <div style="font-size:11px;color:var(--text3)">Input Model CNN</div>
+        </div>
+        <div style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--amber)">3</div>
+          <div style="font-size:11px;color:var(--text3)">Kelas Output</div>
+        </div>
+        <div style="padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--purple)">TF.js</div>
+          <div style="font-size:11px;color:var(--text3)">Inference Engine</div>
+        </div>
+      </div>
+
+      <h3 style="color:var(--text);margin:1.2rem 0 0.5rem;">Cara Menyiapkan Model</h3>
+      <div style="padding:14px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);border-radius:8px;font-size:12px;color:var(--text2);line-height:1.8;">
+        1. Ekstrak file <b style="color:var(--accent2)">cataract_cnn_final.keras.zip</b> menggunakan Google Colab atau Python lokal.<br>
+        2. Konversi model Keras ke format TensorFlow.js:<br>
+        <code style="background:var(--bg3);padding:4px 8px;border-radius:4px;display:block;margin:6px 0;color:var(--green)">tensorflowjs_converter --input_format=keras model.keras ./model/</code>
+        3. Letakkan folder <b style="color:var(--accent2)">model/</b> (berisi model.json + shard .bin) di direktori yang sama dengan index.html.<br>
+        4. Buka index.html via web server lokal (Live Server, Python http.server, dll.) — jangan buka langsung sebagai file:// karena CORS.
+      </div>
+
+      <div style="margin-top:1rem;padding:14px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.2);border-radius:8px;font-size:12px;color:var(--text3);">
+        ⚠️ <b style="color:var(--amber)">Perhatian:</b> Sistem ini adalah alat bantu diagnostik dan tidak menggantikan pemeriksaan klinis oleh dokter spesialis mata. Hasil analisis harus dikonfirmasi oleh tenaga medis profesional.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- SCRIPTS -->
+<!-- TensorFlow.js — dimuat sebelum app.js -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- App logic -->
+<script src="app.js"></script>
+
+
+<!-- QR CODE MODAL -->
+<div id="qr-modal" onclick="if(event.target===this)closeQRModal()">
+  <div id="qr-modal-box">
+    <button onclick="closeQRModal()"
+            style="position:absolute;top:12px;right:14px;background:none;border:none;
+                   color:var(--text3);font-size:18px;cursor:pointer;line-height:1;">✕</button>
+    <h3>📱 Scan untuk Buka di HP</h3>
+    <p>Pastikan HP & laptop terhubung WiFi yang sama</p>
+    <div id="qr-canvas-wrap">
+      <div id="qr-code-container"></div>
+    </div>
+    <div id="qr-url-display">Mendeteksi IP...</div>
+    <div id="qr-ip-note"
+         style="display:none;font-size:11px;color:var(--text3);
+                background:var(--bg3);border:1px solid var(--border);
+                border-radius:6px;padding:7px 10px;margin-top:8px;
+                margin-bottom:8px;line-height:1.5;">
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:14px;">
+      Scan QR atau ketik URL di atas di browser HP
+    </div>
+    <button id="qr-close-btn" onclick="closeQRModal()">Tutup</button>
+  </div>
+</div>
+
+</body>
+</html>
